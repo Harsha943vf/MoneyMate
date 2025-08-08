@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Add Savings Goal - MoneyMate{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="h2 mb-0">Add Savings Goal</h1>
+        <p class="text-muted">Create a new financial target</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('add_goal') }}">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Goal Name</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="target_amount" class="form-label">Target Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="target_amount" name="target_amount" step="0.01" min="0.01" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="current_amount" class="form-label">Current Amount (Optional)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="current_amount" name="current_amount" step="0.01" min="0" value="0">
+                        </div>
+                        <div class="form-text">If you've already saved some money towards this goal</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="target_date" class="form-label">Target Date</label>
+                        <input type="date" class="form-control" id="target_date" name="target_date" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description (Optional)</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('goals') }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Create Goal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Savings Calculator -->
+<div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold">Savings Calculator</h6>
+            </div>
+            <div class="card-body p-4" x-data="{
+                targetAmount: 0,
+                currentAmount: 0,
+                targetDate: '',
+                daysLeft: 0,
+                monthsLeft: 0,
+                dailySavings: 0,
+                weeklySavings: 0,
+                monthlySavings: 0,
+                
+                calculateSavings() {
+                    if (!this.targetAmount || !this.targetDate) return;
+                    
+                    const today = new Date();
+                    const target = new Date(this.targetDate);
+                    const timeDiff = target.getTime() - today.getTime();
+                    this.daysLeft = Math.max(0, Math.ceil(timeDiff / (1000 * 3600 * 24)));
+                    this.monthsLeft = Math.max(0, Math.ceil(this.daysLeft / 30));
+                    
+                    const amountNeeded = Math.max(0, this.targetAmount - this.currentAmount);
+                    
+                    if (this.daysLeft > 0) {
+                        this.dailySavings = (amountNeeded / this.daysLeft).toFixed(2);
+                        this.weeklySavings = (amountNeeded / (this.daysLeft / 7)).toFixed(2);
+                        this.monthlySavings = (amountNeeded / (this.daysLeft / 30)).toFixed(2);
+                    } else {
+                        this.dailySavings = amountNeeded.toFixed(2);
+                        this.weeklySavings = amountNeeded.toFixed(2);
+                        this.monthlySavings = amountNeeded.toFixed(2);
+                    }
+                }
+            }"
+            x-init="
+                $watch('targetAmount', () => calculateSavings());
+                $watch('currentAmount', () => calculateSavings());
+                $watch('targetDate', () => calculateSavings());
+            ">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="calc-target" class="form-label">Target Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="calc-target" x-model="targetAmount" min="0" step="0.01">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="calc-current" class="form-label">Current Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="calc-current" x-model="currentAmount" min="0" step="0.01">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="calc-date" class="form-label">Target Date</label>
+                        <input type="date" class="form-control" id="calc-date" x-model="targetDate">
+                    </div>
+                </div>
+                
+                <template x-if="targetAmount > 0 && targetDate && daysLeft > 0">
+                    <div class="mt-4">
+                        <h6>Savings Plan</h6>
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr>
+                                        <th>Timeframe</th>
+                                        <th>Amount to Save</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>Daily</td>
+                                        <td>$<span x-text="dailySavings"></span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Weekly</td>
+                                        <td>$<span x-text="weeklySavings"></span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Monthly</td>
+                                        <td>$<span x-text="monthlySavings"></span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="small text-muted mt-2">
+                            <span x-text="daysLeft"></span> days left until your target date
+                        </div>
+                    </div>
+                </template>
+                
+                <template x-if="targetAmount > 0 && targetDate && daysLeft <= 0">
+                    <div class="alert alert-warning mt-4">
+                        The target date is in the past. Please select a future date.
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set minimum date to today
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('target_date').min = today;
+        document.getElementById('target_date').value = today;
+        
+        // Copy values from form to calculator
+        const targetAmountInput = document.getElementById('target_amount');
+        const currentAmountInput = document.getElementById('current_amount');
+        const targetDateInput = document.getElementById('target_date');
+        
+        const calcTargetInput = document.getElementById('calc-target');
+        const calcCurrentInput = document.getElementById('calc-current');
+        const calcDateInput = document.getElementById('calc-date');
+        
+        targetAmountInput.addEventListener('input', function() {
+            calcTargetInput.value = this.value;
+            calcTargetInput.dispatchEvent(new Event('input'));
+        });
+        
+        currentAmountInput.addEventListener('input', function() {
+            calcCurrentInput.value = this.value;
+            calcCurrentInput.dispatchEvent(new Event('input'));
+        });
+        
+        targetDateInput.addEventListener('input', function() {
+            calcDateInput.value = this.value;
+            calcDateInput.dispatchEvent(new Event('input'));
+        });
+    });
+</script>
+{% endblock %}

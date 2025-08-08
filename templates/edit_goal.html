@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Savings Goal - MoneyMate{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1 class="h2 mb-0">Edit Savings Goal</h1>
+        <p class="text-muted">Update your financial target</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('edit_goal', goal_id=goal.id) }}">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Goal Name</label>
+                        <input type="text" class="form-control" id="name" name="name" value="{{ goal.name }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="target_amount" class="form-label">Target Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="target_amount" name="target_amount" step="0.01" min="0.01" value="{{ goal.target_amount }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="current_amount" class="form-label">Current Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="current_amount" name="current_amount" step="0.01" min="0" value="{{ goal.current_amount }}">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="target_date" class="form-label">Target Date</label>
+                        <input type="date" class="form-control" id="target_date" name="target_date" value="{{ goal.target_date.strftime('%Y-%m-%d') }}" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description (Optional)</label>
+                        <textarea class="form-control" id="description" name="description" rows="3">{{ goal.description }}</textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('goals') }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Update Goal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Goal Progress -->
+<div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold">Goal Progress</h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Current Progress</span>
+                        <span>${{ goal.current_amount|round(2) }} / ${{ goal.target_amount|round(2) }}</span>
+                    </div>
+                    {% set progress = (goal.current_amount / goal.target_amount * 100) if goal.target_amount > 0 else 0 %}
+                    <div class="progress">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ progress|round }}%" aria-valuenow="{{ progress|round }}" aria-valuemin="0" aria-valuemax="100">{{ progress|round }}%</div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <div class="small text-muted">Amount Remaining</div>
+                            <div class="h5">${{ (goal.target_amount - goal.current_amount)|round(2) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        {% set days_left = (goal.target_date - current_date).days %}
+                        <div class="mb-3">
+                            <div class="small text-muted">Time Remaining</div>
+                            <div class="h5">
+                                {% if days_left > 0 %}
+                                    {{ days_left }} days
+                                {% elif days_left == 0 %}
+                                    Today
+                                {% else %}
+                                    <span class="text-danger">Overdue by {{ days_left|abs }} days</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if days_left > 0 %}
+                    {% set daily_amount = (goal.target_amount - goal.current_amount) / days_left if days_left > 0 else 0 %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        To reach your goal by the target date, you need to save <strong>${{ daily_amount|round(2) }}</strong> per day or <strong>${{ (daily_amount * 7)|round(2) }}</strong> per week.
+                    </div>
+                {% elif progress < 100 %}
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        Your target date has passed. Consider updating your target date or adding more funds to reach your goal.
+                    </div>
+                {% else %}
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle me-2"></i>
+                        Congratulations! You've reached your savings goal.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
